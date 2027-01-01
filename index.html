@@ -13,6 +13,18 @@ body{margin:0}
 [hidden]{display:none!important}
 </style>
 <title>Ayman Azer</title>
+<!-- Google Analytics. Runs only on the live domain, so previews and local copies aren't counted.
+     Page views are sent by trackView() in the router, because Google ignores the # part of the address. -->
+<script>
+if(/^(www\.)?aymanazer\.com$/.test(location.hostname)){
+  window.dataLayer=window.dataLayer||[];
+  window.gtag=function(){dataLayer.push(arguments)};
+  gtag('js',new Date());
+  gtag('config','G-1TJK53513V',{send_page_view:false});
+  const s=document.createElement('script'); s.async=true;
+  s.src='https://www.googletagmanager.com/gtag/js?id=G-1TJK53513V'; document.head.appendChild(s);
+}
+</script>
 <meta name="description" content="Ayman Azer, Senior Product Designer in Tampa, Florida. Design systems, mobile and web product design.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -944,6 +956,20 @@ function view(r){
   if(r==='contact') return [vContact(),'contact'];
   return [vHome(),'home'];
 }
+/* analytics: report each section and project as its own page, e.g. /work/spark-driver */
+let lastView=null;
+function trackView(nav,p){
+  if(!window.gtag) return;
+  const path = p ? '/work/'+p.slug : nav==='home' ? '/' : '/'+nav;
+  const url = location.origin+path+location.search; // keep ?utm_… campaign tags
+  if(url===lastView) return;
+  const name = p ? p.title : nav[0].toUpperCase()+nav.slice(1);
+  const page = {page_location:url, page_title:name+' · Ayman Azer'};
+  if(lastView) page.page_referrer=lastView;
+  lastView=url;
+  gtag('set',page); // later events (scrolls, link clicks) belong to this page too
+  gtag('event','page_view',page);
+}
 function render(){
   timers.forEach(clearInterval); timers=[];
   const r=parse(); const [html,nav,p]=view(r);
@@ -951,6 +977,7 @@ function render(){
   document.querySelectorAll('#links a').forEach(a=>{if(a.dataset.r===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   moveInd();
   document.title = p ? p.title+' · Ayman Azer' : 'Ayman Azer';
+  trackView(nav,p);
   // shared-element naming
   if(p){const h=app.querySelector('.phero'); if(h) h.style.viewTransitionName='hero-cover';}
   else if(prevSlug){const c=app.querySelector(`.pcard[data-slug="${prevSlug}"] .cover`); if(c){c.style.viewTransitionName='hero-cover'; c.closest('.pcard').scrollIntoView({block:'center'}); return after();}}
